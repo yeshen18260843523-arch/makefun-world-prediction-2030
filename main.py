@@ -1,40 +1,60 @@
-"""One eerily plausible forecast for everyday life in 2030."""
+"""Emit a one-line forecast for everyday life in 2030.
+
+The entry is deliberately domestic rather than grand: smart appliances
+may get better at shopping and judging us, but the oldest household
+argument is unlikely to retire.
+"""
 
 from pathlib import Path
 
-# The forecast is a small loop: people will buy disconnection,
-# then immediately document the purchase online.
-FORECAST_PARTS = (
-    "In 2030, people will pay extra for restaurants with no Wi-Fi, ",
-    "then spend dinner photographing the sign proving they disconnected.",
+
+FORECAST_2030 = (
+    "By 2030, my fridge will auto-order oat milk, judge my 2 a.m. cheese, "
+    "and still lose every argument to a note on its door: we have food at home."
 )
-FORECAST_LIMIT = 180
-PREFERRED_LIMIT = 160
+CHARACTER_CEILING = 180
+OUTPUT_DESTINATION = Path("/output/entry.txt")
 
 
-def assemble_forecast(parts: tuple[str, ...]) -> str:
-    forecast = "".join(parts)
-    if "\n" in forecast:
-        raise ValueError("a one-line prediction cannot wrap itself")
-    if len(forecast) > FORECAST_LIMIT:
-        raise ValueError(f"forecast runs {len(forecast)} chars, over {FORECAST_LIMIT}")
-    if not forecast.startswith("In 2030,"):
-        raise ValueError("date the prophecy before delivering it")
-    return forecast
+def inspect_forecast(candidate: str) -> dict[str, object]:
+    """Return simple facts used to keep the forecast contest-ready."""
+    return {
+        "characters": len(candidate),
+        "contains_line_break": "\n" in candidate or "\r" in candidate,
+        "has_surrounding_space": candidate != candidate.strip(),
+    }
 
 
-def seal_the_envelope() -> None:
-    forecast = assemble_forecast(FORECAST_PARTS)
-    if len(forecast) > PREFERRED_LIMIT or "Wi-Fi" not in forecast:
-        raise ValueError("keep it under 160 chars and keep the Wi-Fi irony")
-    try:
-        capsule = Path("/output")
-        capsule.mkdir(parents=True, exist_ok=True)
-        (capsule / "entry.txt").write_text(forecast, encoding="utf-8")
-    except OSError:
-        Path("./entry.txt").write_text(forecast, encoding="utf-8")
-    print(forecast)
+def assert_forecast_is_valid(candidate: str) -> None:
+    """Reject empty, multiline, padded, or overlong predictions."""
+    facts = inspect_forecast(candidate)
+
+    if not candidate:
+        raise ValueError("The 2030 forecast must not be empty.")
+    if facts["contains_line_break"]:
+        raise ValueError("The 2030 forecast must fit on one line.")
+    if facts["has_surrounding_space"]:
+        raise ValueError("The 2030 forecast must not be padded with spaces.")
+    if int(facts["characters"]) > CHARACTER_CEILING:
+        raise ValueError(
+            f"The forecast has {facts['characters']} characters; "
+            f"the ceiling is {CHARACTER_CEILING}."
+        )
+
+
+def publish_forecast(candidate: str, destination: Path) -> None:
+    """Write the validated forecast and echo it for the runner log."""
+    assert_forecast_is_valid(candidate)
+    if destination.name != "entry.txt":
+        raise ValueError("The forecast must be published as entry.txt.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(candidate + "\n", encoding="utf-8")
+    print(candidate)
+
+
+def main() -> None:
+    publish_forecast(FORECAST_2030, OUTPUT_DESTINATION)
 
 
 if __name__ == "__main__":
-    seal_the_envelope()
+    main()
